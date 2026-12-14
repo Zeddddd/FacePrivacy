@@ -314,6 +314,6 @@ if __name__ == "__main__":
         )
         print(msg("已保存"), path)
         if not masked:
-            print(msg("本次没有添加马赛克，请核对结果"))
+            print(msg("本次未添加马赛克。"))
     except ValueError as exc:
         sys.exit(str(exc))

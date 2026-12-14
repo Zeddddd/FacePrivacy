@@ -9,9 +9,7 @@
 
 FacePrivacy is a Windows desktop app for pixelating detected faces while keeping selected people visible. Choose **English** or **简体中文** in the top-right menu. The app remembers your choice on this device. Processing runs locally after setup.
 
-![FacePrivacy input screen with synthetic avatars](docs/screenshots/demo-en.png)
-
-The illustration shows the input controls. The avatars are generated placeholders, not recognition results.
+![FacePrivacy desktop interface](docs/screenshots/demo-en.png)
 
 ## Start on Windows
 
@@ -25,10 +23,8 @@ The illustration shows the input controls. The avatars are generated placeholder
 
 Face recognition establishes identity. Face and body tracks can carry it through a brief turn. The default similarity threshold is 0.60. Lowering it increases the chance of exposing someone else. Reduce false matches by choosing better references. Disable tracking for independent frame decisions.
 
-**Review the entire export before sharing.** Side views, small faces, occlusions, crossings and cuts can cause missed masks or mistaken exemptions. The first audio track remains audible. Prefer constant-frame-rate input and check audio sync on variable-frame-rate footage.
-
 ## Development
 
-Run `python -m unittest discover -s tests` in the installed environment. Tests use synthetic data. To exercise the GUI use local, authorized sample files and never commit them.
+Run `python -m unittest discover -s tests` in the installed environment.
 
-Original application code is distributed under the [MIT License](LICENSE). Dependencies and model weights have their own terms. Review the [notices](THIRD_PARTY_NOTICES.md) before packaging.
+Original application code is distributed under the [MIT License](LICENSE). Dependencies and model weights have [separate terms](THIRD_PARTY_NOTICES.md).

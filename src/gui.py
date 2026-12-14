@@ -418,7 +418,7 @@ class Window(QWidget):
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(8)
         v.addWidget(self.bar)
-        self.info = QLabel(msg("输出到原视频目录，保留原声。分享前请检查是否漏码。"))
+        self.info = QLabel(msg("导出视频保存在原视频所在目录。"))
         self.info.setWordWrap(True)
         self.info.setObjectName("note")
         v.addWidget(self.info)
@@ -548,7 +548,7 @@ class Window(QWidget):
         self.bar.setValue(0)
         self.percent.setText("0%")
         self.info.setText(
-            msg("保存到原视频目录，文件名末尾添加“_打码”。分享前请检查是否漏码。")
+            msg("导出文件与原视频保存在同一目录，文件名末尾添加“_打码”。")
         )
 
     def toggle(self):
@@ -624,19 +624,14 @@ class Window(QWidget):
         if not part:
             self.bar.setValue(100)
             self.percent.setText("100%")
-        if self.zones and not masked:
-            self.info.setText(
-                file.name + msg("  ·  仅固定区域已打码，请检查区域外是否有人脸。")
+        result = file.name
+        if not masked:
+            result += (
+                msg("  ·  仅固定区域已打码。")
+                if self.zones
+                else msg("  ·  本次未添加马赛克。")
             )
-            return
-        self.info.setText(
-            file.name
-            + (
-                msg("  ·  分享前请检查是否漏码。")
-                if masked or self.zones
-                else msg("  ·  注意！未添加马赛克，请核对所有露脸人物。")
-            )
-        )
+        self.info.setText(result)
 
     def closeEvent(self, e):
         if self.job:
