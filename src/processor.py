@@ -5,6 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from language import t as msg
 from model_manager import CACHE, ensure
 
 os.environ["UNIFACE_CACHE_DIR"] = str(CACHE)
@@ -68,7 +69,9 @@ def neutral_signature():
 def validate_reference(vec, label):
     if not np.isfinite(vec).all() or float(vec @ neutral_signature()) >= 0.55:
         raise ValueError(
-            f"{label} 的人脸特征不够清晰，容易误放行其他人，请换一张角度较小的照片"
+            msg(
+                "{} 的人脸特征不够清晰，容易误放行其他人，请换一张角度较小的照片", label
+            )
         )
 
 
@@ -81,10 +84,10 @@ class VideoFace:
             if f.bbox[0] <= x < f.bbox[2] and f.bbox[1] <= y < f.bbox[3]
         ]
         if len(hits) != 1:
-            raise ValueError("请点在清晰的人脸中央，或换一帧再试")
+            raise ValueError(msg("请点在清晰的人脸中央，或换一帧再试"))
         face = hits[0]
         self.vec = recognizer.get_normalized_embedding(frame, face.landmarks).flatten()
-        validate_reference(self.vec, "该画面")
+        validate_reference(self.vec, msg("该画面"))
         l, t, a, b = map(int, face.bbox[:4])
         self.preview = frame[max(0, t - 5) : b + 5, max(0, l - 5) : a + 5].copy()
 
@@ -109,7 +112,7 @@ def process(
     import time
 
     if not 0.40 <= threshold <= 0.85:
-        raise ValueError("识别阈值应在 0.40 到 0.85 之间")
+        raise ValueError(msg("识别阈值应在 0.40 到 0.85 之间"))
     groups = photo if isinstance(photo, (list, tuple)) else [photo]
     groups = [list(g) if isinstance(g, (list, tuple)) else [g] for g in groups if g]
     photos = [path for group in groups for path in group]
@@ -119,10 +122,10 @@ def process(
         or not all(isinstance(p, VideoFace) or p.is_file() for p in photos)
         or not video.is_file()
     ):
-        raise ValueError("文件路径无效")
+        raise ValueError(msg("文件路径无效"))
     output = destination or video.with_name(video.stem + "_打码.mp4")
     if output.exists():
-        raise ValueError(f"输出文件已存在，请先重命名 {output}")
+        raise ValueError(msg("输出文件已存在，请先重命名 {}", output))
     d, recognizer, backend = models()
     device(backend)
 
@@ -132,18 +135,18 @@ def process(
     refs = []
     for path in photos:
         if stop():
-            raise ValueError("已停止，尚未处理视频帧")
+            raise ValueError(msg("已停止，尚未处理视频帧"))
         if isinstance(path, VideoFace):
             refs.append(path.vec)
             continue
         data = np.fromfile(path, np.uint8)
         im = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
         if im is None:
-            raise ValueError(f"{path.name} 无法读取")
+            raise ValueError(msg("{} 无法读取", path.name))
         faces = d.detect(im)
         if len(faces) != 1:
             raise ValueError(
-                f"{path.name} 检测到 {len(faces)} 张脸，请换用只含一张脸的照片"
+                msg("{} 检测到 {} 张脸，请换用只含一张脸的照片", path.name, len(faces))
             )
         vec = emb(im, faces[0])
         validate_reference(vec, path.name)
@@ -154,12 +157,12 @@ def process(
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     ok, frame = cap.read()
     if not ok or not math.isfinite(fps) or fps <= 0:
-        raise ValueError("无法读取视频或帧率")
+        raise ValueError(msg("无法读取视频或帧率"))
     h, w = frame.shape[:2]
     zones = []
     for l, t, r, b in regions:
         if not (0 <= l < r <= 1 and 0 <= t < b <= 1):
-            raise ValueError("保护区超出视频范围")
+            raise ValueError(msg("保护区超出视频范围"))
         zones.append((int(l * w), int(t * h), math.ceil(r * w), math.ceil(b * h)))
     if tracking:
         if body:
@@ -248,7 +251,7 @@ def process(
                 ok, frame = cap.read()
             p.stdin.close()
             if p.wait():
-                raise ValueError("视频编码失败")
+                raise ValueError(msg("视频编码失败"))
         cap.release()
         partial = stop() and (not total or count < total)
         if partial and destination is None:
@@ -258,9 +261,9 @@ def process(
                 number += 1
                 output = video.with_name(f"{video.stem}_打码_部分_{number}.mp4")
         elif not partial and total > 0 and count < total - 1:
-            raise ValueError("视频提前中断，请检查源文件")
+            raise ValueError(msg("视频提前中断，请检查源文件"))
         if not masked and not kept and not zones:
-            raise ValueError("没有检测到任何人脸，未导出，请检查视频")
+            raise ValueError(msg("没有检测到任何人脸，未导出，请检查视频"))
         final = Path(temp) / "final.mp4"
         sp.run(
             [
@@ -300,16 +303,18 @@ if __name__ == "__main__":
     if len(sys.argv) >= 3:
         *photo, video = map(Path, sys.argv[1:])
     else:
-        photo = pick("请拖入要保留清晰的单人参考照，按回车：")
-        video = pick("请拖入待处理视频，按回车：")
+        photo = pick(msg("请拖入要保留清晰的单人参考照，按回车："))
+        video = pick(msg("请拖入待处理视频，按回车："))
     try:
         path, _, masked = process(
             photo,
             video,
-            progress=lambda n, *_: print(f"已处理 {n} 帧") if n % 50 == 0 else None,
+            progress=lambda n, *_: (
+                print(msg("已处理 {} 帧", n)) if n % 50 == 0 else None
+            ),
         )
-        print("已保存", path)
+        print(msg("已保存"), path)
         if not masked:
-            print("本次没有添加马赛克，请核对结果")
+            print(msg("本次没有添加马赛克，请核对结果"))
     except ValueError as exc:
         sys.exit(str(exc))

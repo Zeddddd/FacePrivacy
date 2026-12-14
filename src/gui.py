@@ -3,12 +3,23 @@ import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QThread, Signal
+import language
+from language import t as msg
+from PySide6.QtCore import (
+    QLibraryInfo,
+    QSettings,
+    QSize,
+    Qt,
+    QThread,
+    QTranslator,
+    Signal,
+)
 from PySide6.QtGui import QIcon, QImage, QPixmap
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QFileDialog,
     QFrame,
@@ -23,7 +34,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
@@ -62,7 +72,7 @@ class References(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 8, 10, 8)
         self.empty = QPushButton(
-            "＋  拖入多张参考照或点击选择\n\n每张照片只含一张清晰人脸"
+            msg("＋  拖入多张参考照或点击选择\n\n每张照片只含一张清晰人脸")
         )
         self.empty.setStyleSheet("background:transparent;color:#08796e")
         self.empty.setCursor(Qt.PointingHandCursor)
@@ -87,13 +97,13 @@ class References(QFrame):
         row.setContentsMargins(0, 0, 0, 0)
         self.count = QLabel()
         row.addWidget(self.count, 1)
-        self.add = QPushButton("新增人物")
-        self.angle = QPushButton("补充角度")
+        self.add = QPushButton(msg("新增人物"))
+        self.angle = QPushButton(msg("补充角度"))
         self.angle.setToolTip(
-            "选中一张照片，为同一人物添加侧脸或低头照，也可按住 Shift 拖入"
+            msg("选中一张照片，为同一人物添加侧脸或低头照，也可按住 Shift 拖入")
         )
         self.angle.clicked.connect(self.add_angle)
-        self.remove = QPushButton("移除")
+        self.remove = QPushButton(msg("移除"))
         self.add.clicked.connect(self.choose)
         self.remove.clicked.connect(self.delete)
         row.addWidget(self.add)
@@ -103,7 +113,7 @@ class References(QFrame):
         self.refresh()
 
     def refresh(self):
-        self.count.setText(f"{len(set(self.people))} 人 · {len(self.paths)} 张")
+        self.count.setText(msg("{} 人 · {} 张", len(set(self.people)), len(self.paths)))
         self.empty.setVisible(not self.paths)
         self.items.setVisible(bool(self.paths))
         self.tools.setVisible(bool(self.paths))
@@ -133,9 +143,9 @@ class References(QFrame):
         who = self.people[i]
         files = QFileDialog.getOpenFileNames(
             self,
-            f"为人物 {who} 补充角度（可多选）",
+            msg("为人物 {} 补充角度（可多选）", who),
             "",
-            "照片 (*.jpg *.jpeg *.png *.bmp *.webp)",
+            msg("照片 (*.jpg *.jpeg *.png *.bmp *.webp)"),
         )[0]
         if files:
             self.load(map(Path, files), who)
@@ -143,9 +153,9 @@ class References(QFrame):
     def choose(self):
         paths = QFileDialog.getOpenFileNames(
             self,
-            "添加单人参考照（可多选）",
+            msg("添加单人参考照（可多选）"),
             "",
-            "照片 (*.jpg *.jpeg *.png *.bmp *.webp)",
+            msg("照片 (*.jpg *.jpeg *.png *.bmp *.webp)"),
         )[0]
         if paths:
             self.load(map(Path, paths))
@@ -178,15 +188,15 @@ class References(QFrame):
             if who is None:
                 self.next_id += 1
             self.people.append(person)
-            item.setText(f"人物 {person}   ·   {path.name}")
-            item.setToolTip(f"人物 {person}  {path}")
+            item.setText(msg("人物 {}   ·   {}", person, path.name))
+            item.setToolTip(msg("人物 {}  {}", person, path))
             self.paths.append(path)
             self.items.addItem(item)
             self.items.setCurrentItem(item)
         self.refresh()
         self.window().ready()
         if invalid:
-            QMessageBox.warning(self, "未添加以下文件", "、".join(invalid))
+            QMessageBox.warning(self, msg("未添加以下文件"), "、".join(invalid))
 
 
 class Drop(QPushButton):
@@ -203,8 +213,12 @@ class Drop(QPushButton):
         self.clicked.connect(self.choose)
         self.box = QVBoxLayout(self)
         self.pic = QLabel("＋")
-        self.name = QLabel("拖入参考照或点击选择" if image else "拖入视频或点击选择")
-        self.note = QLabel("只含一张清晰正脸" if image else "MP4、MOV、MKV 等")
+        self.name = QLabel(
+            msg("拖入参考照或点击选择") if image else msg("拖入视频或点击选择")
+        )
+        self.note = QLabel(
+            msg("只含一张清晰正脸") if image else msg("MP4、MOV、MKV 等")
+        )
         self.note.setObjectName("note")
         self.box.setSpacing(6)
         self.box.addStretch()
@@ -218,9 +232,9 @@ class Drop(QPushButton):
     def choose(self):
         file = QFileDialog.getOpenFileName(
             self,
-            "选择文件",
+            msg("选择文件"),
             "",
-            "支持的文件 (" + " ".join("*." + x for x in self.ext.split()) + ")",
+            msg("支持的文件 (") + " ".join("*." + x for x in self.ext.split()) + ")",
         )[0]
         if file:
             self.load(Path(file))
@@ -232,7 +246,7 @@ class Drop(QPushButton):
     def dropEvent(self, e):
         urls = e.mimeData().urls()
         if len(urls) != 1:
-            return QMessageBox.warning(self, "文件数量", "每次请拖入一个文件")
+            return QMessageBox.warning(self, msg("文件数量"), msg("每次请拖入一个文件"))
         self.load(Path(urls[0].toLocalFile()))
         e.acceptProposedAction()
 
@@ -240,8 +254,8 @@ class Drop(QPushButton):
         if not path.is_file() or path.suffix.lower()[1:] not in self.ext.split():
             QMessageBox.warning(
                 self,
-                "格式不支持",
-                "请选择" + ("参考照片" if self.image else "视频文件"),
+                msg("格式不支持"),
+                msg("请选择") + (msg("参考照片") if self.image else msg("视频文件")),
             )
             return
         if self.image:
@@ -266,7 +280,9 @@ class Drop(QPushButton):
                 else QPixmap()
             )
         if pix.isNull():
-            QMessageBox.warning(self, "无法预览", "请检查文件是否损坏或更换格式")
+            QMessageBox.warning(
+                self, msg("无法预览"), msg("请检查文件是否损坏或更换格式")
+            )
             return
         self.pic.setPixmap(
             pix.scaled(210, 90, Qt.KeepAspectRatio, Qt.SmoothTransformation)
@@ -281,15 +297,21 @@ class Drop(QPushButton):
         self.path = path
         self.setToolTip(str(path))
         self.name.setText(self.fontMetrics().elidedText(path.name, Qt.ElideMiddle, 240))
-        self.note.setText("点击或拖入文件更换")
+        self.note.setText(msg("点击或拖入文件更换"))
         self.window().ready()
 
 
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("FacePrivacy  ·  本地视频人脸打码")
-        self.resize(840, 690)
+        self.preferences = QSettings("FacePrivacy", "Desktop")
+        language.current = self.preferences.value("language", "zh_CN")
+        if language.current not in ("zh_CN", "en"):
+            language.current = "zh_CN"
+        self.last_report = None
+        self.saved = None
+        self.setWindowTitle(msg("FacePrivacy  ·  本地视频人脸打码"))
+        self.resize(920, 690)
         self.zones = ()
         self.job = None
         v = QVBoxLayout(self)
@@ -307,24 +329,35 @@ class Window(QWidget):
         logo.setFixedSize(240, 48)
         logo.setAccessibleName("FacePrivacy")
         top.addWidget(logo)
-        title = QLabel("视频人脸打码")
+        title = QLabel(msg("视频人脸打码"))
         title.setStyleSheet("font-size:16px;font-weight:600;color:#536b80")
         top.addWidget(title)
         top.addStretch()
-        self.badge = badge = QLabel("本地处理  ·  GPU 优先")
+        self.badge = badge = QLabel(msg("本地处理  ·  GPU 优先"))
         badge.setStyleSheet("color:#06776b;font-weight:600")
         top.addWidget(badge)
+        self.locale_box = QComboBox()
+        self.locale_box.setAccessibleName("Language / 语言")
+        self.locale_box.addItem("简体中文", "zh_CN")
+        self.locale_box.addItem("English", "en")
+        self.locale_box.setCurrentIndex(self.locale_box.findData(language.current))
+        self.locale_box.setStyleSheet(
+            "QComboBox {background:white; border:1px solid #aac0cf; border-radius:6px; padding:6px 10px; min-width:96px}"
+        )
+        top.addWidget(self.locale_box)
         v.addWidget(
             QLabel(
-                "拖入单人照，每张新增一人。选中人物后，点「补充角度」或按住 Shift 拖入同一人的照片。"
+                msg(
+                    "拖入单人照，每张新增一人。选中人物后，点「补充角度」或按住 Shift 拖入同一人的照片。"
+                )
             )
         )
         v.addSpacing(3)
         cols = row()
         self.a, self.b = References(), Drop(False)
         for label, card in [
-            ("01   保留清晰的人物", self.a),
-            ("02   待处理视频", self.b),
+            (msg("01   保留清晰的人物"), self.a),
+            (msg("02   待处理视频"), self.b),
         ]:
             c = QVBoxLayout()
             c.setSpacing(9)
@@ -334,14 +367,16 @@ class Window(QWidget):
             c.addWidget(t)
             c.addWidget(card, 1)
         controls = row()
-        self.track = QCheckBox("连续身份追踪 · 侧脸增强")
+        self.track = QCheckBox(msg("连续身份追踪 · 侧脸增强"))
         self.track.setChecked(True)
         self.track.setToolTip(
-            "短暂侧脸或低头时，脸部细节连续匹配可延续至 2 秒。取消勾选后逐帧独立判断。"
+            msg(
+                "短暂侧脸或低头时，脸部细节连续匹配可延续至 2 秒。取消勾选后逐帧独立判断。"
+            )
         )
         controls.addWidget(self.track)
         controls.addStretch()
-        controls.addWidget(QLabel("识别阈值"))
+        controls.addWidget(QLabel(msg("识别阈值")))
         self.threshold = QDoubleSpinBox()
         self.threshold.setRange(0.4, 0.85)
         self.threshold.setSingleStep(0.01)
@@ -350,29 +385,29 @@ class Window(QWidget):
             "background:white;border:1px solid #aac0cf;border-radius:5px;padding:6px;min-width:76px"
         )
         controls.addWidget(self.threshold)
-        note = QLabel("越高越严格，调低可能让其他人露脸")
+        note = QLabel(msg("越高越严格，调低可能让其他人露脸"))
         note.setObjectName("note")
         controls.addWidget(note)
         extra = row()
-        self.body = QCheckBox("人体追踪辅助")
+        self.body = QCheckBox(msg("人体追踪辅助"))
         self.body.setChecked(True)
-        self.body.setToolTip("先确认人脸，再结合人体轨迹与服装变化辅助短时跟踪。")
+        self.body.setToolTip(msg("先确认人脸，再结合人体轨迹与服装变化辅助短时跟踪。"))
         self.track.toggled.connect(self.body.setEnabled)
         extra.addWidget(self.body)
-        self.capture = QPushButton("从视频补充")
+        self.capture = QPushButton(msg("从视频补充"))
         self.capture.clicked.connect(self.pick_face)
         self.capture.setEnabled(False)
         extra.addWidget(self.capture)
         extra.addStretch()
-        self.status = QLabel("可框选固定区域，全程打码")
+        self.status = QLabel(msg("可框选固定区域，全程打码"))
         self.status.setObjectName("note")
         extra.addWidget(self.status)
-        self.zonebtn = QPushButton("设置保护区")
+        self.zonebtn = QPushButton(msg("设置保护区"))
         self.zonebtn.setEnabled(False)
         self.zonebtn.clicked.connect(self.edit_zones)
         extra.addWidget(self.zonebtn)
         line = row()
-        self.state = QLabel("等待选择文件")
+        self.state = QLabel(msg("等待选择文件"))
         self.percent = QLabel("0%")
         line.addWidget(self.state, 1)
         line.addWidget(self.percent)
@@ -380,21 +415,73 @@ class Window(QWidget):
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(8)
         v.addWidget(self.bar)
-        self.info = QLabel("输出到原视频目录，保留原声。分享前请检查是否漏码。")
+        self.info = QLabel(msg("输出到原视频目录，保留原声。分享前请检查是否漏码。"))
         self.info.setWordWrap(True)
         self.info.setObjectName("note")
         v.addWidget(self.info)
         actions = row()
-        self.folder = QPushButton("打开输出目录")
+        self.folder = QPushButton(msg("打开输出目录"))
         self.folder.clicked.connect(lambda: os.startfile(self.b.path.parent))
         self.folder.setEnabled(False)
         actions.addWidget(self.folder)
         actions.addStretch()
-        self.go = QPushButton("开始处理")
+        self.go = QPushButton(msg("开始处理"))
         self.go.setObjectName("go")
         self.go.setEnabled(False)
         self.go.clicked.connect(self.toggle)
         actions.addWidget(self.go)
+        self.locale_box.currentIndexChanged.connect(self.change_language)
+        self.set_dialog_language()
+
+    def set_dialog_language(self):
+        app = QApplication.instance()
+        if hasattr(app, "base_translator"):
+            app.removeTranslator(app.base_translator)
+        app.base_translator = QTranslator(app)
+        if language.current == "zh_CN" and app.base_translator.load(
+            "qtbase_zh_CN", QLibraryInfo.path(QLibraryInfo.TranslationsPath)
+        ):
+            app.installTranslator(app.base_translator)
+
+    def change_language(self):
+        old = language.current
+        language.current = self.locale_box.currentData()
+        self.preferences.setValue("language", language.current)
+        self.preferences.sync()
+        self.set_dialog_language()
+        translation = (
+            language.EN if old == "zh_CN" else {v: k for k, v in language.EN.items()}
+        )
+        self.setWindowTitle(translation.get(self.windowTitle(), self.windowTitle()))
+        # Only exact, known interface strings are translated. Never edit a file name.
+        for w in self.findChildren(QWidget):
+            if w is self.b.name and self.b.path:
+                continue
+            if (
+                isinstance(w, (QLabel, QCheckBox, QPushButton))
+                and w.text() in translation
+            ):
+                w.setText(translation[w.text()])
+            if w.toolTip() in translation:
+                w.setToolTip(translation[w.toolTip()])
+        self.a.refresh()
+        for i, (who, path) in enumerate(zip(self.a.people, self.a.paths, strict=True)):
+            item = self.a.items.item(i)
+            if isinstance(path, Path):
+                item.setText(msg("人物 {}   ·   {}", who, path.name))
+                item.setToolTip(msg("人物 {}  {}", who, path))
+            else:
+                item.setText(
+                    msg("人物 {}   ·   视频 {:.2f} 秒", who, item.data(Qt.UserRole))
+                )
+        if self.zones:
+            self.status.setText(
+                msg("{} 个固定区域全程打码，优先于免打码", len(self.zones))
+            )
+        if self.job and self.last_report:
+            self.updateProgress(*self.last_report)
+        if self.saved:
+            self.show_saved(*self.saved)
 
     def pick_face(self):
         from regions import Editor
@@ -406,13 +493,15 @@ class Window(QWidget):
         try:
             dialog = Editor(self, self.b.path, [], person)
         except ValueError as error:
-            QMessageBox.warning(self, "无法预览", str(error))
+            QMessageBox.warning(self, msg("无法预览"), str(error))
             return
         if dialog.exec() and dialog.selected is not None:
             n = dialog.slider.value()
             item = QListWidgetItem(
-                QIcon(dialog.thumb), f"人物 {person}   ·   视频 {n / dialog.fps:.2f} 秒"
+                QIcon(dialog.thumb),
+                msg("人物 {}   ·   视频 {:.2f} 秒", person, n / dialog.fps),
             )
+            item.setData(Qt.UserRole, n / dialog.fps)
             item.setToolTip(str(self.b.path))
             self.a.paths.append(dialog.selected)
             self.a.people.append(person)
@@ -428,7 +517,7 @@ class Window(QWidget):
         try:
             dialog = Editor(self, self.b.path, self.zones)
         except ValueError as error:
-            QMessageBox.warning(self, "无法预览", str(error))
+            QMessageBox.warning(self, msg("无法预览"), str(error))
             return
         if dialog.exec():
             self.zones = tuple(dialog.canvas.regions)
@@ -436,27 +525,31 @@ class Window(QWidget):
         dialog.deleteLater()
 
     def ready(self):
+        self.saved = None
+        self.last_report = None
         self.capture.setEnabled(bool(self.b.path and self.a.paths))
         self.zonebtn.setEnabled(bool(self.b.path))
         self.status.setText(
-            f"{len(self.zones)} 个固定区域全程打码，优先于免打码"
+            msg("{} 个固定区域全程打码，优先于免打码", len(self.zones))
             if self.zones
-            else "可框选固定区域，全程打码"
+            else msg("可框选固定区域，全程打码")
         )
         self.go.setEnabled(bool(self.a.paths and self.b.path))
         self.folder.setEnabled(bool(self.b.path))
-        self.state.setText("准备就绪" if self.go.isEnabled() else "等待选择文件")
+        self.state.setText(
+            msg("准备就绪") if self.go.isEnabled() else msg("等待选择文件")
+        )
         self.bar.setValue(0)
         self.percent.setText("0%")
         self.info.setText(
-            "保存到原视频目录，文件名末尾添加“_打码”。分享前请检查是否漏码。"
+            msg("保存到原视频目录，文件名末尾添加“_打码”。分享前请检查是否漏码。")
         )
 
     def toggle(self):
         if self.job:
             self.job.stop.set()
             self.go.setEnabled(False)
-            self.state.setText("正在停止并保存，请稍候…")
+            self.state.setText(msg("正在停止并保存，请稍候…"))
             return
         self.ready()
         self.job = Job(self)
@@ -476,21 +569,30 @@ class Window(QWidget):
         self.job.finished.connect(self.done)
         self.a.setEnabled(False)
         self.b.setEnabled(False)
-        self.state.setText("正在载入模型和参考照…")
-        self.go.setText("停止并保存")
+        self.state.setText(msg("正在载入模型和参考照…"))
+        self.go.setText(msg("停止并保存"))
         self.job.start()
 
     def updateProgress(self, n, total, speed, masked, kept):
         if not self.job or self.job.stop.is_set():
             return
+        self.last_report = (n, total, speed, masked, kept)
         p = min(100, int(n * 100 / total)) if total else 0
         self.bar.setValue(p)
         self.percent.setText(f"{p}%" if total else "—")
         seconds = max(0, int((total - n) / speed))
-        eta = f"预计剩余 {seconds // 60} 分 {seconds % 60:02} 秒" if total else ""
-        self.state.setText(f"已处理 {n} 帧    ·    {speed:.1f} 帧/秒    ·    {eta}")
+        eta = (
+            msg("预计剩余 {} 分 {:02} 秒", seconds // 60, seconds % 60) if total else ""
+        )
+        self.state.setText(
+            msg("已处理 {} 帧    ·    {:.1f} 帧/秒    ·    {}", n, speed, eta)
+        )
         self.info.setText(
-            f"累计打码 {masked} 人次，保留 {kept} 人次。停止后会保存已处理的片段。"
+            msg(
+                "累计打码 {} 人次，保留 {} 人次。停止后会保存已处理的片段。",
+                masked,
+                kept,
+            )
         )
 
     def done(self):
@@ -502,22 +604,25 @@ class Window(QWidget):
         self.body.setEnabled(self.track.isChecked())
         self.capture.setEnabled(True)
         self.zonebtn.setEnabled(True)
-        self.go.setText("开始处理")
+        self.go.setText(msg("开始处理"))
         if isinstance(result, str):
-            self.state.setText("未完成")
+            self.state.setText(msg("未完成"))
             self.info.setText(result)
             return
-        file, part, masked = result
-        self.state.setText("已保存部分视频" if part else "处理完成")
+        self.saved = result
+        self.show_saved(*result)
+
+    def show_saved(self, file, part, masked):
+        self.state.setText(msg("已保存部分视频") if part else msg("处理完成"))
         if not part:
             self.bar.setValue(100)
             self.percent.setText("100%")
         self.info.setText(
             file.name
             + (
-                "  ·  分享前请检查是否漏码。"
+                msg("  ·  分享前请检查是否漏码。")
                 if masked or self.zones
-                else "  ·  注意！未添加马赛克，请核对所有露脸人物。"
+                else msg("  ·  注意！未添加马赛克，请核对所有露脸人物。")
             )
         )
 
@@ -527,7 +632,9 @@ class Window(QWidget):
             if (
                 not self.job.stop.is_set()
                 and QMessageBox.question(
-                    self, "正在处理", "停止并保存当前片段？保存完成后可关闭窗口。"
+                    self,
+                    msg("正在处理"),
+                    msg("停止并保存当前片段？保存完成后可关闭窗口。"),
                 )
                 == QMessageBox.Yes
             ):
@@ -540,7 +647,9 @@ def create():
     if sys.platform == "win32":
         import ctypes
 
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FacePrivacy.Desktop")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "FacePrivacy.Desktop"
+        )
     app = QApplication(sys.argv)
     app.setApplicationName("FacePrivacy")
     app.setWindowIcon(QIcon(str(ASSETS / "FacePrivacy.ico")))

@@ -1,3 +1,5 @@
+from language import t as msg
+
 """Draw fixed privacy rectangles in the source video's coordinate system."""
 
 import cv2
@@ -91,9 +93,9 @@ class Editor(QDialog):
         super().__init__(parent)
         self.selected = None
         if person:
-            self.setWindowTitle(f"人物 {person} · 从视频补充")
+            self.setWindowTitle(msg("人物 {} · 从视频补充", person))
         else:
-            self.setWindowTitle("固定保护区")
+            self.setWindowTitle(msg("固定保护区"))
         self.cap = cv2.VideoCapture(str(path))
         self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 30
         self.canvas = Canvas(regions)
@@ -102,13 +104,17 @@ class Editor(QDialog):
             self.canvas.pick = self.pick
             v.addWidget(
                 QLabel(
-                    "拖动时间轴，点击同一人的脸，再核对左下角预览。方向键可逐帧微调。"
+                    msg(
+                        "拖动时间轴，点击同一人的脸，再核对左下角预览。方向键可逐帧微调。"
+                    )
                 )
             )
         else:
             v.addWidget(
                 QLabel(
-                    "拖出矩形，可画多个。橙色区域全程打码，包括进入区域的免打码人物。"
+                    msg(
+                        "拖出矩形，可画多个。橙色区域全程打码，包括进入区域的免打码人物。"
+                    )
                 )
             )
         v.addWidget(self.canvas, 0, Qt.AlignCenter)
@@ -124,14 +130,14 @@ class Editor(QDialog):
         actions = QHBoxLayout()
         v.addLayout(actions)
         if person:
-            self.preview = QLabel("等待选取人脸")
+            self.preview = QLabel(msg("等待选取人脸"))
             self.preview.setFixedHeight(64)
             actions.addWidget(self.preview)
             actions.addStretch()
-            cancel = QPushButton("取消")
+            cancel = QPushButton(msg("取消"))
             cancel.clicked.connect(self.reject)
             actions.addWidget(cancel)
-            self.confirm = QPushButton(f"添加到人物 {person}")
+            self.confirm = QPushButton(msg("添加到人物 {}", person))
             self.confirm.setObjectName("go")
             self.confirm.setEnabled(False)
             self.confirm.clicked.connect(self.accept)
@@ -140,16 +146,16 @@ class Editor(QDialog):
             []
             if person
             else [
-                ("撤销上一个", self.undo),
-                ("清空", self.clear),
-                ("取消", self.reject),
-                ("应用保护区", self.accept),
+                (msg("撤销上一个"), self.undo),
+                (msg("清空"), self.clear),
+                (msg("取消"), self.reject),
+                (msg("应用保护区"), self.accept),
             ]
         ):
-            if label == "取消":
+            if label == msg("取消"):
                 actions.addStretch()
             b = QPushButton(label)
-            if label == "应用保护区":
+            if label == msg("应用保护区"):
                 b.setObjectName("go")
             b.clicked.connect(func)
             actions.addWidget(b)
@@ -169,7 +175,8 @@ class Editor(QDialog):
                 pos.y() * h / self.canvas.height(),
             )
         except Exception as exc:
-            self.preview.setText(str(exc)[:44])
+            self.preview.setWordWrap(True)
+            self.preview.setText(str(exc))
             self.canvas.regions = []
             self.canvas.update()
             return
@@ -192,13 +199,13 @@ class Editor(QDialog):
         if hasattr(self, "confirm"):
             self.selected = None
             self.confirm.setEnabled(False)
-            self.preview.setText("等待选取人脸")
+            self.preview.setText(msg("等待选取人脸"))
         self.cap.set(cv2.CAP_PROP_POS_FRAMES, n)
         ok, f = self.cap.read()
         if not ok:
-            self.time.setText("读取失败")
+            self.time.setText(msg("读取失败"))
             if not hasattr(self.canvas, "pic"):
-                raise ValueError("无法打开视频")
+                raise ValueError(msg("无法打开视频"))
             return
         self.frame = f
         self.canvas.set_frame(f)

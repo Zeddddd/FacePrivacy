@@ -20,6 +20,7 @@ models/
 *.jpeg
 *.png
 !docs/screenshots/demo.png
+!docs/screenshots/demo-en.png
 *.webp
 *.bmp
 *.npy
