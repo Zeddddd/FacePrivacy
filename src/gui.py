@@ -5,6 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QThread, Signal
 from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -22,6 +23,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
 class Job(QThread):
@@ -299,8 +303,12 @@ class Window(QWidget):
             return h
 
         top = row()
+        logo = QSvgWidget(str(ASSETS / "logo.svg"))
+        logo.setFixedSize(240, 48)
+        logo.setAccessibleName("FacePrivacy")
+        top.addWidget(logo)
         title = QLabel("视频人脸打码")
-        title.setStyleSheet("font-size:26px;font-weight:700")
+        title.setStyleSheet("font-size:16px;font-weight:600;color:#536b80")
         top.addWidget(title)
         top.addStretch()
         self.badge = badge = QLabel("本地处理  ·  GPU 优先")
@@ -529,7 +537,13 @@ class Window(QWidget):
 
 
 def create():
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FacePrivacy.Desktop")
     app = QApplication(sys.argv)
+    app.setApplicationName("FacePrivacy")
+    app.setWindowIcon(QIcon(str(ASSETS / "FacePrivacy.ico")))
     app.setStyle("Fusion")
     app.setStyleSheet("""
     QWidget{background:#f4f7fa;color:#162e42;font:14px "Microsoft YaHei UI"}

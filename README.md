@@ -1,4 +1,9 @@
-# FacePrivacy
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" width="320" alt="FacePrivacy">
+  </picture>
+</h1>
 
 [简体中文](README.zh-CN.md) · [Setup](docs/installation.md) · [Privacy](PRIVACY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 

@@ -1,4 +1,9 @@
-# FacePrivacy · 本地视频人脸打码
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" width="320" alt="FacePrivacy">
+  </picture>
+</h1>
 
 [English](README.md) · [安装与排错](docs/installation.md) · [隐私说明](PRIVACY.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
 

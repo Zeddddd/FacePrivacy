@@ -31,3 +31,5 @@ models/
 .vscode/
 .DS_Store
 Thumbs.db
+!assets/icon.png
+*.lnk
