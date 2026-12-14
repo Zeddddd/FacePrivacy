@@ -40,7 +40,7 @@ def encoder(w, h, flags):
     nv = ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "18", "-b:v", "0"]
     if 144 <= w <= 4096 and 144 <= h <= 4096:
         probe = [
-            "ffmpeg",
+            os.environ.get("FACEPRIVACY_FFMPEG", "ffmpeg"),
             "-loglevel",
             "error",
             "-f",
@@ -178,7 +178,7 @@ def process(
         codec, label = encoder(w, h, flags)
         device(f"{backend}  +  {label}")
         cmd = [
-            "ffmpeg",
+            os.environ.get("FACEPRIVACY_FFMPEG", "ffmpeg"),
             "-loglevel",
             "error",
             "-f",
@@ -266,7 +266,7 @@ def process(
         final = Path(temp) / "final.mp4"
         sp.run(
             [
-                "ffmpeg",
+                os.environ.get("FACEPRIVACY_FFMPEG", "ffmpeg"),
                 "-loglevel",
                 "error",
                 "-i",

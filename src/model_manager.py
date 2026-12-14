@@ -34,7 +34,10 @@ def valid(path, digest):
 
 
 def ensure(name):
-    url, digest = FILES[name]
+    return download(name, *FILES[name])
+
+
+def download(name, url, digest):
     target = CACHE / name
     if valid(target, digest):
         return target

@@ -26,3 +26,9 @@
 - 小脸、遮挡和远景可能漏检。对必须遮住的固定区域使用保护区。参考照质量检查只能筛掉部分不可靠的照片。
 
 应用原创代码采用 [MIT 许可](LICENSE)。模型和依赖按各自条款使用。
+
+## Windows 免安装版
+
+[便携版说明](packaging/Portable.md) · [构建流程](.github/workflows/windows-portable.yml)
+
+解压完整 ZIP 后运行 `FacePrivacy.exe`。首次运行联网获取模型和 FFmpeg，后续可离线使用。便携版采用 CPU 识别，支持 NVENC 编码。需要 CUDA 人脸识别时可使用上方源码安装方式。

@@ -28,3 +28,7 @@ Face recognition establishes identity. Face and body tracks can carry it through
 Run `python -m unittest discover -s tests` in the installed environment.
 
 Original application code is distributed under the [MIT License](LICENSE). Dependencies and model weights have [separate terms](THIRD_PARTY_NOTICES.md).
+
+## Portable builds
+
+[Windows packaging](packaging/Portable.md) describes the portable edition. The Windows portable workflow runs on version tags or manual dispatch with a version such as `v0.1.0-beta.1`. It validates the embedded runtime, runs tests, then attaches a ZIP and SHA-256 checksum to a **draft** release. Publishing is manual.

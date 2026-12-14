@@ -13,3 +13,7 @@ Do not attach private footage, reference images, embeddings, local paths or unsa
 应用偏好设置仅保存界面语言。视频和人脸特征在本机处理。安装依赖、模型缺失或校验失败时会联网下载。程序在内存中保留参考特征和预览，临时视频与输出写入原视频所在目录。异常中断后请检查残留文件，避免把敏感素材放在自动同步目录。
 
 导出视频保留第一条音轨。人脸检测和追踪可能出现漏检或误判，固定保护区只覆盖所选范围。请勿在公开反馈中附上私人视频、参考照、人脸特征或未脱敏日志。
+
+The portable build downloads its encoder from PyPI and models from GitHub into the local models folder on first use. No footage or portraits are included in these requests.
+
+便携版首次启动时从 PyPI 和 GitHub 下载编码工具和模型，保存在本地 models 目录。下载请求不含视频或人脸照片。

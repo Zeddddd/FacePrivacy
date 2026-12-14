@@ -20,3 +20,7 @@ Exact asset URLs, local names and SHA-256 digests are in [model_manager.py](src/
 - Optional [CUDA](https://docs.nvidia.com/cuda/eula/index.html) and [cuDNN](https://docs.nvidia.com/deeplearning/cudnn/) are governed by NVIDIA terms.
 
 Consult installed distributions for transitive dependency notices. Packaging a standalone binary requires a separate review.
+
+## Portable edition
+
+The Windows ZIP includes the Python embeddable distribution with its license, dynamically loaded Qt/PySide6 libraries and CPU dependencies. See packages.txt inside the archive for exact versions. LGPL and GPL texts are in licenses. Library replacement and reverse engineering for debugging modifications are permitted. Qt source archives are available from [Qt](https://download.qt.io/archive/qt/) and [Qt for Python](https://download.qt.io/official_releases/QtForPython/). On first use, the portable application retrieves a verified [imageio-ffmpeg wheel](https://pypi.org/project/imageio-ffmpeg/0.6.0/) and extracts its executable locally. The wheel and FFmpeg are not included in the distributed ZIP.

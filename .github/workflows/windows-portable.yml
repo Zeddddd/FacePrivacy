@@ -1,0 +1,48 @@
+name: Windows portable
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft version (e.g. v0.1.0-beta.1)
+        required: true
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+concurrency:
+  group: windows-portable-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Build and test Windows x64 archive
+        run: ./packaging/build.ps1 -Tag $env:TAG
+      - name: Create draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check *.sha256
+          gh release create "$TAG" *.zip *.sha256 --draft --prerelease --target "$GITHUB_SHA" \
+            --title "FacePrivacy $TAG · Windows x64 Portable" \
+            --notes "Windows x64 preview. Extract the entire ZIP and run FacePrivacy.exe. First launch downloads models and FFmpeg. CPU inference, optional NVENC encoding. Unsigned build. Audio is retained. Face detection can miss faces.
+
+          Windows x64 预览版。完整解压后运行 FacePrivacy.exe。首次运行联网下载模型和 FFmpeg。使用 CPU 识别，支持 NVENC 编码。程序未签名，导出保留音频，可能存在漏码。"

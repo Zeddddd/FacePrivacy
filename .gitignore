@@ -34,3 +34,4 @@ models/
 Thumbs.db
 !assets/icon.png
 *.lnk
+/dist/
