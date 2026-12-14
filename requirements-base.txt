@@ -1,0 +1,4 @@
+uniface==4.4.1
+numpy>=1.26,<3
+opencv-python>=4.10,<6
+PySide6-Essentials>=6.8,<7
