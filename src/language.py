@@ -2,6 +2,7 @@
 
 current = "zh_CN"
 EN = {
+    "  ·  仅固定区域已打码，请检查区域外是否有人脸。": "  ·  Only fixed zones were masked. Check for faces outside them.",
     "＋  拖入多张参考照或点击选择\n\n每张照片只含一张清晰人脸": "＋  Drop portraits or click to browse\n\nOne clear face per photo",
     "新增人物": "Add person",
     "补充角度": "Add view",
@@ -102,3 +103,10 @@ EN = {
 def t(source, *args):
     pattern = EN.get(source, source) if current == "en" else source
     return pattern.format(*args) if args else pattern
+
+
+class UserError(ValueError):
+    """Preserve the message template so the GUI can switch languages."""
+
+    def __str__(self):
+        return t(*self.args)

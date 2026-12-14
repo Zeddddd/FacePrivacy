@@ -163,6 +163,8 @@ class Editor(QDialog):
         self.seek(0)
 
     def pick(self, pos):
+        if self.frame is None:
+            return
         from processor import VideoFace
 
         h, w = self.frame.shape[:2]
@@ -200,13 +202,21 @@ class Editor(QDialog):
             self.selected = None
             self.confirm.setEnabled(False)
             self.preview.setText(msg("等待选取人脸"))
-        self.cap.set(cv2.CAP_PROP_POS_FRAMES, n)
-        ok, f = self.cap.read()
+        self.frame = None
+        self.canvas.setEnabled(False)
+        sought = self.cap.set(cv2.CAP_PROP_POS_FRAMES, n)
+        ok, f = (
+            self.cap.read()
+            if sought or n == 0 and not hasattr(self.canvas, "pic")
+            else (False, None)
+        )
         if not ok:
             self.time.setText(msg("读取失败"))
             if not hasattr(self.canvas, "pic"):
+                self.cap.release()
                 raise ValueError(msg("无法打开视频"))
             return
+        self.canvas.setEnabled(True)
         self.frame = f
         self.canvas.set_frame(f)
         self.time.setText(f"{int(n / self.fps) // 60:02}:{int(n / self.fps) % 60:02}")

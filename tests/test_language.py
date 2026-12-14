@@ -52,3 +52,49 @@ class LanguageTests(unittest.TestCase):
                 w.locale_box.setCurrentIndex(0)
                 self.assertEqual(w.go.text(), "开始处理")
                 w.close()
+
+    def test_job_finished_during_confirmation(self):
+        from PySide6.QtGui import QCloseEvent
+
+        w = gui.Window()
+        w.job = SimpleNamespace(stop=Event())
+
+        def complete(*args):
+            w.job = None
+            return gui.QMessageBox.Yes
+
+        with (
+            patch.object(gui.QMessageBox, "question", side_effect=complete),
+            patch.object(w, "toggle") as toggle,
+        ):
+            w.closeEvent(QCloseEvent())
+            toggle.assert_not_called()
+        w.close()
+
+    def test_unreadable_frame_blocks_selection(self):
+        from unittest.mock import Mock
+
+        import regions
+
+        editor = SimpleNamespace(
+            canvas=Mock(), time=Mock(), cap=Mock(), frame=object(), fps=25
+        )
+        editor.cap.read.return_value = (False, None)
+        regions.Editor.seek(editor, 5)
+        self.assertIsNone(editor.frame)
+        editor.canvas.setEnabled.assert_called_with(False)
+        regions.Editor.pick(editor, None)
+
+    def test_zones_only_and_dynamic_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefs = QSettings(str(Path(tmp) / "prefs.ini"), QSettings.IniFormat)
+            with patch.object(gui, "QSettings", return_value=prefs):
+                w = gui.Window()
+                w.zones = ((0, 0, 0.3, 0.4),)
+                w.show_saved(Path("clip.mp4"), False, 0)
+                self.assertIn("仅固定区域", w.info.text())
+                w.failure = language.UserError("{} 无法读取", "photo.png")
+                w.locale_box.setCurrentIndex(1)
+                self.assertEqual(w.info.text(), "Cannot read photo.png")
+                w.locale_box.setCurrentIndex(0)
+                w.close()

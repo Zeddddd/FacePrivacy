@@ -56,6 +56,8 @@ class Job(QThread):
                 self.body,
                 self.zones,
             )
+        except language.UserError as e:
+            self.result = language.UserError(*e.args)
         except Exception as e:
             self.result = str(e) or type(e).__name__
 
@@ -310,6 +312,7 @@ class Window(QWidget):
             language.current = "zh_CN"
         self.last_report = None
         self.saved = None
+        self.failure = None
         self.setWindowTitle(msg("FacePrivacy  ·  本地视频人脸打码"))
         self.resize(920, 690)
         self.zones = ()
@@ -480,6 +483,8 @@ class Window(QWidget):
             )
         if self.job and self.last_report:
             self.updateProgress(*self.last_report)
+        if self.failure is not None:
+            self.info.setText(str(self.failure))
         if self.saved:
             self.show_saved(*self.saved)
 
@@ -526,6 +531,7 @@ class Window(QWidget):
 
     def ready(self):
         self.saved = None
+        self.failure = None
         self.last_report = None
         self.capture.setEnabled(bool(self.b.path and self.a.paths))
         self.zonebtn.setEnabled(bool(self.b.path))
@@ -605,9 +611,10 @@ class Window(QWidget):
         self.capture.setEnabled(True)
         self.zonebtn.setEnabled(True)
         self.go.setText(msg("开始处理"))
-        if isinstance(result, str):
+        if isinstance(result, (str, language.UserError)):
+            self.failure = result
             self.state.setText(msg("未完成"))
-            self.info.setText(result)
+            self.info.setText(str(result))
             return
         self.saved = result
         self.show_saved(*result)
@@ -617,6 +624,11 @@ class Window(QWidget):
         if not part:
             self.bar.setValue(100)
             self.percent.setText("100%")
+        if self.zones and not masked:
+            self.info.setText(
+                file.name + msg("  ·  仅固定区域已打码，请检查区域外是否有人脸。")
+            )
+            return
         self.info.setText(
             file.name
             + (
@@ -629,6 +641,7 @@ class Window(QWidget):
     def closeEvent(self, e):
         if self.job:
             e.ignore()
+            pending = self.job
             if (
                 not self.job.stop.is_set()
                 and QMessageBox.question(
@@ -637,6 +650,8 @@ class Window(QWidget):
                     msg("停止并保存当前片段？保存完成后可关闭窗口。"),
                 )
                 == QMessageBox.Yes
+                and self.job is pending
+                and not pending.stop.is_set()
             ):
                 self.toggle()
         else:
